@@ -98,9 +98,11 @@ def solve_with_ortools(data):
 
     if status in (cp_model.OPTIMAL, cp_model.FEASIBLE):
         # --- TABLE 1: THE SCHEDULE ---
+        weekday_labels = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
         schedule_data = []
         for d in range(num_days):
-            day_record = {"Day": f"Day {d+1}"}
+            day_name = weekday_labels[d] if d < len(weekday_labels) else f"Day {d+1}"
+            day_record = {"Day": day_name}
             for s in range(num_shifts):
                 working_nurses = [nurse_names[n] for n in range(num_nurses) if solver.Value(shifts[(n, d, s)])]
                 shift_labels = ["Morning", "Afternoon", "Night"]

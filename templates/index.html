@@ -131,6 +131,10 @@
         table.data tr:hover { 
             background-color: #fdfdfe; 
         }
+        /* Για να μην κόβονται οι γραμμές του πίνακα στη μέση όταν αλλάζει η σελίδα στο PDF */
+        table.data tr {
+            page-break-inside: avoid;
+        }
         /* PDF content container padding */
         #pdf-content {
             padding: 20px;
@@ -187,16 +191,30 @@
     <script>
         function generatePDF() {
             const element = document.getElementById('pdf-content');
+            const tableContainers = document.querySelectorAll('.table-container');
+            
+            // 1. Προσωρινή αφαίρεση του scroll (για να ξεδιπλωθεί όλος ο πίνακας και να μην γίνει crop)
+            tableContainers.forEach(container => {
+                container.style.overflowX = 'visible';
+            });
             
             const opt = {
                 margin:       10, 
                 filename:     'Shift_Schedule.pdf',
                 image:        { type: 'jpeg', quality: 0.98 },
-                html2canvas:  { scale: 2, useCORS: true },
-                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'landscape' }
+                // Το windowWidth βοηθάει το html2canvas να δει το πραγματικό πλάτος
+                html2canvas:  { scale: 2, useCORS: true, windowWidth: element.scrollWidth },
+                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'landscape' },
+                pagebreak:    { mode: 'avoid-all' }
             };
 
-            html2pdf().set(opt).from(element).save();
+            // 2. Δημιουργία PDF και όταν τελειώσει...
+            html2pdf().set(opt).from(element).save().then(() => {
+                // 3. Επαναφορά του scroll για να φαίνεται σωστά η σελίδα στον browser
+                tableContainers.forEach(container => {
+                    container.style.overflowX = 'auto';
+                });
+            });
         }
     </script>
     
@@ -208,11 +226,13 @@
         const demoButton = document.getElementById('demo-button');
         const userInput = document.querySelector('textarea[name="user_input"]');
 
-        demoButton.addEventListener('click', () => {
-            userInput.value = demoText;
-            userInput.focus();
-            userInput.form.requestSubmit();
-        });
+        if (demoButton) {
+            demoButton.addEventListener('click', () => {
+                userInput.value = demoText;
+                userInput.focus();
+                userInput.form.requestSubmit();
+            });
+        }
     </script>
 
 </body>
