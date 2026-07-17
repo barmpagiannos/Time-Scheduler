@@ -1,0 +1,14 @@
+# Environment variables
+.env
+
+# Python caching
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+venv/
+env/
+
+# Output files generated during runtime
+last_schedule_request.json

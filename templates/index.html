@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Shift Scheduler</title>
+    
+    <!-- html2pdf.js library for client-side PDF generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <style>
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            max-width: 900px; 
+            margin: 0 auto; 
+            padding: 20px; 
+            background-color: #f9fbfc;
+            color: #333;
+        }
+        h1 { 
+            text-align: center; 
+            color: #2c3e50; 
+        }
+        p.subtitle {
+            text-align: center;
+            color: #555;
+            margin-bottom: 30px;
+        }
+        .form-container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            margin-bottom: 30px;
+        }
+        form { 
+            display: flex; 
+            flex-direction: column; 
+            gap: 15px; 
+        }
+        .button-row {
+            display: flex;
+            gap: 10px;
+            justify-content: space-between;
+            flex-wrap: wrap;
+        }
+        textarea { 
+            width: 100%; 
+            height: 150px; 
+            padding: 12px; 
+            font-size: 15px; 
+            border: 1px solid #ccd1d9; 
+            border-radius: 6px; 
+            resize: vertical;
+            box-sizing: border-box;
+            font-family: inherit;
+        }
+        textarea:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 0 5px rgba(52, 152, 219, 0.3);
+        }
+        button { 
+            padding: 10px 14px; 
+            font-size: 14px; 
+            background-color: #3498db; 
+            color: white; 
+            border: none; 
+            border-radius: 6px; 
+            cursor: pointer; 
+            font-weight: bold;
+            transition: background-color 0.2s;
+            width: fit-content;
+        }
+        button:hover { 
+            background-color: #2980b9; 
+        }
+        button.secondary {
+            background-color: #5c6b73;
+        }
+        button.secondary:hover {
+            background-color: #46545c;
+        }
+        button.btn-pdf {
+            background-color: #e74c3c;
+            margin-bottom: 10px;
+        }
+        button.btn-pdf:hover {
+            background-color: #c0392b;
+        }
+        .error { 
+            background-color: #fce4e4; 
+            color: #cc0033; 
+            padding: 15px; 
+            border-radius: 6px; 
+            margin-bottom: 20px; 
+            border: 1px solid #fcc2c3;
+        }
+        h2 { 
+            color: #2c3e50; 
+            margin-top: 30px; 
+            border-bottom: 2px solid #ecf0f1;
+            padding-bottom: 10px;
+        }
+        /* Style for pandas tables */
+        .table-container {
+            overflow-x: auto;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            padding: 1px; 
+            margin-bottom: 20px;
+        }
+        table.data { 
+            width: 100%; 
+            border-collapse: collapse; 
+        }
+        table.data th, table.data td { 
+            padding: 12px 15px; 
+            text-align: left; 
+            border-bottom: 1px solid #ecf0f1; 
+        }
+        table.data th { 
+            background-color: #f8f9fa; 
+            font-weight: bold; 
+            color: #2c3e50;
+        }
+        table.data tr:last-child td {
+            border-bottom: none;
+        }
+        table.data tr:hover { 
+            background-color: #fdfdfe; 
+        }
+        /* PDF content container padding */
+        #pdf-content {
+            padding: 20px;
+            background: white;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>AI Shift Scheduler</h1>
+    <p class="subtitle">Write the rules and the AI will build the optimal shift schedule.</p>
+
+    <div class="form-container">
+        <form method="POST" action="/">
+            <textarea name="user_input" placeholder="Example: I have 10 employees: George, Mary, Nicolas... I want a 7-day schedule. We have 3 shifts (morning, afternoon, night) and I need 2 people per shift. George cannot work on Monday..." required></textarea>
+            <div class="button-row">
+                <button type="submit">Generate Program</button>
+                <button type="button" class="secondary" id="demo-button">Demo</button>
+            </div>
+        </form>
+    </div>
+
+    {% if error_message %}
+    <div class="error">
+        <strong>Error:</strong> {{ error_message }}
+    </div>
+    {% endif %}
+
+    {% if table_html or stats_html %}
+    
+    <div style="text-align: right;">
+        <button onclick="generatePDF()" class="btn-pdf">📄 Download PDF</button>
+    </div>
+
+    <!-- Wrapper div containing everything that will be exported to PDF -->
+    <div id="pdf-content">
+        {% if table_html %}
+        <h2>Shift Schedule</h2>
+        <div class="table-container">
+            {{ table_html | safe }}
+        </div>
+        {% endif %}
+
+        {% if stats_html %}
+        <h2>Statistics & Fairness</h2>
+        <div class="table-container">
+            {{ stats_html | safe }}
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- PDF Generation Script -->
+    <script>
+        function generatePDF() {
+            const element = document.getElementById('pdf-content');
+            
+            const opt = {
+                margin:       10, 
+                filename:     'Shift_Schedule.pdf',
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2, useCORS: true },
+                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'landscape' }
+            };
+
+            html2pdf().set(opt).from(element).save();
+        }
+    </script>
+    
+    {% endif %}
+
+    <script>
+        const demoText = "I have 10 employees: George, Mary, Nicolas, James, Matthew, Olivia, Charlotte, Mark, Sophia, and Evelyn. I need a 7-day schedule with 3 shifts per day: morning, afternoon, and night. Each shift must have exactly 2 employees. Please apply the following constraints. George cannot work the Monday afternoon shift. Mary cannot work at all on Thursday. Evelyn cannot work the Sunday morning shift.";
+
+        const demoButton = document.getElementById('demo-button');
+        const userInput = document.querySelector('textarea[name="user_input"]');
+
+        demoButton.addEventListener('click', () => {
+            userInput.value = demoText;
+            userInput.focus();
+            userInput.form.requestSubmit();
+        });
+    </script>
+
+</body>
+</html>

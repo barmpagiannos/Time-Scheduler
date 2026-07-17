@@ -1,0 +1,7 @@
+Flask
+google-genai
+pandas
+ortools
+python-dotenv
+gunicorn
+reportlab
