@@ -174,7 +174,8 @@ def index():
         except json.JSONDecodeError:
             return render_template('index.html', error_message="The AI could not generate valid JSON. Please try describing the request more clearly.")
         except Exception as e:
-            return render_template('index.html', error_message=f"An error occurred: {str(e)}")
+            app.logger.exception("Unexpected error while generating schedule")
+            return render_template('index.html', error_message="Something went wrong while generating the schedule. Please try again.")
 
     return render_template('index.html')
 

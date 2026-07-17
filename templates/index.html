@@ -90,12 +90,12 @@
             background-color: #c0392b;
         }
         .error { 
-            background-color: #fce4e4; 
-            color: #cc0033; 
+            background-color: #eef6ff; 
+            color: #1f4e79; 
             padding: 15px; 
             border-radius: 6px; 
             margin-bottom: 20px; 
-            border: 1px solid #fcc2c3;
+            border: 1px solid #c9def5;
         }
         h2 { 
             color: #2c3e50; 
@@ -161,7 +161,7 @@
 
     {% if error_message %}
     <div class="error">
-        <strong>Error:</strong> {{ error_message }}
+        <strong>Notice:</strong> {{ error_message }}
     </div>
     {% endif %}
 
